@@ -156,11 +156,13 @@ for file, path in pairs(prog.data or {}) do
   if f then f:write(data) f:close() end
 end
 
--- иконки мониторинга: если их нет — один раз поставить
+-- иконки мониторинга: поставить, если их нет или они старой версии
 if name == "monitor" then
-  local empty = true
-  if fs.isDirectory("/home/icons") then for _ in fs.list("/home/icons") do empty = false break end end
-  if empty then
+  local ICONS_VER = "2"   -- поднять, когда иконки меняются
+  local cur = ""
+  local fv = io.open("/home/icons/ver", "r")
+  if fv then cur = fv:read("*a") or "" fv:close() end
+  if cur ~= ICONS_VER then
     print("Ставлю иконки...")
     local ic = need("monitor/icons.lua")
     if not ic then return end

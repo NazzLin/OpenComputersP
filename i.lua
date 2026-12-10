@@ -158,7 +158,7 @@ end
 
 -- иконки мониторинга: поставить, если их нет или они старой версии
 if name == "monitor" then
-  local ICONS_VER = "2"   -- поднять, когда иконки меняются
+  local ICONS_VER = "3"   -- поднять, когда иконки меняются
   local cur = ""
   local fv = io.open("/home/icons/ver", "r")
   if fv then cur = fv:read("*a") or "" fv:close() end

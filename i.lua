@@ -1,0 +1,170 @@
+-- i.lua — загрузчик программ из приватного репозитория GitHub.
+--   /tmp/i <программа> <токен> [аргументы программы]
+-- Программа скачивается прямо в память и на диск не пишется.
+-- Перед запуском из /home удаляется всё, что этой программе не нужно.
+-- Сам загрузчик удаляет себя сразу после запуска.
+
+local OWNER, REPO, BRANCH = "__OWNER__", "oc-progs", "main"
+local LOADER_URL = "https://raw.githubusercontent.com/__OWNER__/oc-loader/main/i.lua"
+
+local component = require("component")
+local computer  = require("computer")
+local fs        = require("filesystem")
+
+local args = { ... }
+
+-- 1. удалить себя (код уже в памяти)
+do
+  local self
+  local okP, process = pcall(require, "process")
+  if okP and process and process.info then
+    local okI, info = pcall(process.info)
+    if okI and info and info.path then self = info.path end
+  end
+  self = self or os.getenv("_")
+  if self and self ~= "" then
+    local okS, shell = pcall(require, "shell")
+    if okS and shell and shell.resolve then self = shell.resolve(self) or self end
+    if fs.exists(self) and not fs.isDirectory(self) then fs.remove(self) end
+  end
+end
+
+-- name: какой файл главный, group: какие программы живут на одном ПК (общие настройки)
+local PROGS = {
+  monitor = { main = "monitor/monitor.lua",      group = "monitor" },
+  vyvod   = { main = "vyvod/vyvod.lua",          group = "bees", data = { ["recipes.lua"] = "vyvod/recipes.lua" } },
+  perekid = { main = "vyvod/perekid.lua",        group = "bees" },
+  reactor = { main = "reactor/reactor_gui.lua",  group = "reactor" },
+}
+-- что оставить в /home (настройки, иконки, логи). Остальное удаляется.
+local KEEP = {
+  monitor = { "cfg.lua", "mon_settings.lua", "mon_addr.lua", "layout.lua", "icons", "monitor_crash.log" },
+  bees    = { "vyvod_config.lua", "recipes.lua", "vyvod_log.txt", "vyvod_analiz.txt", "vyvod_otchet.txt",
+              "perekid_side.txt" },
+  reactor = { "reactor_rods.txt" },
+}
+
+local function usage()
+  print("Запуск:  /tmp/i <программа> <токен> [аргументы]")
+  local n = {}
+  for k in pairs(PROGS) do n[#n + 1] = k end
+  table.sort(n)
+  print("Программы: " .. table.concat(n, ", "))
+end
+
+local name, token = args[1], args[2]
+local prog = name and PROGS[name]
+if not prog or not token or token == "" then usage() return end
+local rest = {}
+for i = 3, #args do rest[#rest + 1] = args[i] end
+
+if not component.isAvailable("internet") then
+  io.stderr:write("Нет интернет-карты\n")
+  return
+end
+local inet = component.internet
+
+-- 2. скачать файл из приватного репозитория (GitHub API, токен в заголовке)
+local function fetch(path)
+  local url = "https://api.github.com/repos/" .. OWNER .. "/" .. REPO .. "/contents/" .. path .. "?ref=" .. BRANCH
+  local ok, h, err = pcall(inet.request, url, nil, {
+    ["Authorization"] = "Bearer " .. token,
+    ["Accept"]        = "application/vnd.github.raw",
+    ["User-Agent"]    = "oc-loader",
+  })
+  if not ok then return nil, tostring(h) end
+  if not h then return nil, tostring(err) end
+  local deadline = computer.uptime() + 30
+  while true do
+    local c, e = h.finishConnect()
+    if c then break end
+    if c == nil then h.close() return nil, tostring(e) end
+    if computer.uptime() > deadline then h.close() return nil, "нет ответа от GitHub" end
+    os.sleep(0.05)
+  end
+  local okR, code = pcall(h.response)
+  code = okR and tonumber(code) or nil
+  local buf = {}
+  while true do
+    local chunk, e = h.read(math.huge)
+    if chunk == nil then
+      if e then h.close() return nil, tostring(e) end
+      break
+    end
+    if #chunk == 0 then
+      if computer.uptime() > deadline + 120 then h.close() return nil, "обрыв загрузки" end
+      os.sleep(0.05)
+    else
+      buf[#buf + 1] = chunk
+    end
+  end
+  h.close()
+  if code == 401 then return nil, "токен неверный или просрочен (HTTP 401)" end
+  if code == 404 then return nil, "нет доступа к репозиторию или файла " .. path .. " (HTTP 404)" end
+  if code and code ~= 200 then return nil, "HTTP " .. code end
+  return table.concat(buf)
+end
+
+local function need(path)
+  local data, err = fetch(path)
+  if not data then
+    io.stderr:write("Не скачалось " .. path .. ": " .. tostring(err) .. "\n")
+    return nil
+  end
+  return data
+end
+
+local code = need(prog.main)
+if not code then return end
+
+-- 3. убрать из /home всё, что этой программе не нужно
+do
+  local keep = { [".shrc"] = true }
+  for _, n in ipairs(KEEP[prog.group] or {}) do keep[n] = true end
+  local gone = {}
+  if fs.isDirectory("/home") then
+    local list = {}
+    for n in fs.list("/home") do list[#list + 1] = n end
+    for _, n in ipairs(list) do
+      local clean = n:gsub("/$", "")
+      if not keep[clean] then
+        if fs.remove("/home/" .. clean) then gone[#gone + 1] = n end
+      end
+    end
+  else
+    fs.makeDirectory("/home")
+  end
+  if #gone > 0 then print("Удалено лишнее из /home: " .. table.concat(gone, ", ")) end
+end
+
+-- 4. файлы данных программы (рецепты и т.п.) — всегда свежие из репозитория
+for file, path in pairs(prog.data or {}) do
+  local data = need(path)
+  if not data then return end
+  local f = io.open("/home/" .. file, "w")
+  if f then f:write(data) f:close() end
+end
+
+-- иконки мониторинга: если их нет — один раз поставить
+if name == "monitor" then
+  local empty = true
+  if fs.isDirectory("/home/icons") then for _ in fs.list("/home/icons") do empty = false break end end
+  if empty then
+    print("Ставлю иконки...")
+    local ic = need("monitor/icons.lua")
+    if not ic then return end
+    local fn, e = load(ic, "=icons")
+    ic = nil
+    if not fn then io.stderr:write("icons: " .. tostring(e) .. "\n") return end
+    local okI, eI = pcall(fn)
+    if not okI then io.stderr:write("icons: " .. tostring(eI) .. "\n") end
+  end
+end
+
+-- 5. запуск из памяти
+os.setenv("OCP_DIR", "/home/")
+os.setenv("OCP_AUTO", "wget -fq " .. LOADER_URL .. " /tmp/i && /tmp/i " .. name .. " " .. token)
+local fn, err = load(code, "=" .. name, "t", _ENV)
+code = nil
+if not fn then io.stderr:write("Ошибка в " .. prog.main .. ": " .. tostring(err) .. "\n") return end
+return fn(table.unpack(rest))

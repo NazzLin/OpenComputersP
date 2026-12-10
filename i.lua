@@ -78,7 +78,18 @@ local function fetch(path)
   while true do
     local c, e = h.finishConnect()
     if c then break end
-    if c == nil then h.close() return nil, tostring(e) end
+    if c == nil then
+      -- OpenComputers при ошибке HTTP отдаёт вместо текста адрес; код берём из ответа
+      local okC, rc = pcall(h.response)
+      rc = okC and tonumber(rc) or nil
+      h.close()
+      if rc == 401 then return nil, "токен неверный или просрочен (HTTP 401)" end
+      if rc == 403 then return nil, "у токена нет прав на чтение (HTTP 403)" end
+      if rc == 404 then return nil, "токен не видит репозиторий " .. REPO .. " или файла нет (HTTP 404)" end
+      if rc then return nil, "GitHub ответил HTTP " .. rc end
+      return nil, "GitHub ответил ошибкой (401/403/404): проверь токен — доступ к " .. OWNER .. "/" .. REPO
+        .. ", Contents: Read-only. Подробно: " .. tostring(e)
+    end
     if computer.uptime() > deadline then h.close() return nil, "нет ответа от GitHub" end
     os.sleep(0.05)
   end

@@ -4,8 +4,8 @@
 -- Перед запуском из /home удаляется всё, что этой программе не нужно.
 -- Сам загрузчик удаляет себя сразу после запуска.
 
-local OWNER, REPO, BRANCH = "__OWNER__", "oc-progs", "main"
-local LOADER_URL = "https://raw.githubusercontent.com/__OWNER__/oc-loader/main/i.lua"
+local OWNER, REPO, BRANCH = "NazzLin", "OpenComputers", "main"
+local LOADER_URL = "https://raw.githubusercontent.com/NazzLin/OpenComputersP/main/i.lua"
 
 local component = require("component")
 local computer  = require("computer")

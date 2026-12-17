@@ -44,7 +44,7 @@ local KEEP = {
   monitor = { "cfg.lua", "mon_settings.lua", "mon_addr.lua", "layout.lua", "icons", "monitor_crash.log" },
   bees    = { "vyvod_config.lua", "recipes.lua", "vyvod_log.txt", "vyvod_analiz.txt", "vyvod_otchet.txt",
               "perekid_side.txt" },
-  reactor = { "reactor_rods.txt" },
+  reactor = { "reactor_rods.txt", "reactor_rods2.txt", "reactor_cfg.lua" },
 }
 
 local function usage()

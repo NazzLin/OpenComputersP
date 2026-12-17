@@ -194,10 +194,20 @@ end
 -- 5. запуск из памяти
 os.setenv("OCP_DIR", "/home/")
 os.setenv("OCP_AUTO", "wget -fq " .. LOADER_URL .. " /tmp/i && /tmp/i " .. name .. " " .. token)
--- код программы идёт из интернета прямо в компилятор кусками:
--- целиком в памяти он не лежит ни строкой, ни списком
-local fn, err = load(mainRd, "=" .. name, "t", _ENV)
+-- код программы: сначала скачать кусками (тут можно ждать сеть),
+-- потом отдать компилятору по куску, выбрасывая каждый сразу.
+-- Целой строкой код в памяти не лежит. Внутри load ждать нельзя (os.sleep там ломается).
+local parts = {}
+for chunk in mainRd do parts[#parts + 1] = chunk end
 mainRd = nil
-if not fn and mainErr() then err = "обрыв загрузки: " .. mainErr() end
+if mainErr() then io.stderr:write("Не скачалось " .. prog.main .. ": " .. mainErr() .. "\n") return end
+local pi = 0
+local fn, err = load(function()
+  pi = pi + 1
+  local c = parts[pi]
+  parts[pi] = nil
+  return c
+end, "=" .. name, "t", _ENV)
+parts = nil
 if not fn then io.stderr:write("Ошибка в " .. prog.main .. ": " .. tostring(err) .. "\n") return end
 return fn(table.unpack(rest))

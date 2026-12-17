@@ -65,7 +65,7 @@ end
 local inet = component.internet
 
 -- 2. скачать файл из приватного репозитория (GitHub API, токен в заголовке)
-local function fetch(path)
+local function open(path)
   local url = "https://api.github.com/repos/" .. OWNER .. "/" .. REPO .. "/contents/" .. path .. "?ref=" .. BRANCH
   local ok, h, err = pcall(inet.request, url, nil, {
     ["Authorization"] = "Bearer " .. token,
@@ -95,24 +95,37 @@ local function fetch(path)
   end
   local okR, code = pcall(h.response)
   code = okR and tonumber(code) or nil
-  local buf = {}
-  while true do
-    local chunk, e = h.read(math.huge)
-    if chunk == nil then
-      if e then h.close() return nil, tostring(e) end
-      break
-    end
-    if #chunk == 0 then
-      if computer.uptime() > deadline + 120 then h.close() return nil, "обрыв загрузки" end
+  if code and code ~= 200 then
+    h.close()
+    if code == 401 then return nil, "токен неверный или просрочен (HTTP 401)" end
+    if code == 404 then return nil, "нет доступа к репозиторию или файла " .. path .. " (HTTP 404)" end
+    return nil, "HTTP " .. code
+  end
+  -- читатель по кускам: весь файл целиком в памяти не держим
+  local done, fail = false, nil
+  local function reader()
+    if done then return nil end
+    while true do
+      local chunk, e = h.read(math.huge)
+      if chunk == nil then
+        done = true h.close()
+        if e then fail = tostring(e) end
+        return nil
+      end
+      if #chunk > 0 then return chunk end
+      if computer.uptime() > deadline + 120 then done = true fail = "обрыв загрузки" h.close() return nil end
       os.sleep(0.05)
-    else
-      buf[#buf + 1] = chunk
     end
   end
-  h.close()
-  if code == 401 then return nil, "токен неверный или просрочен (HTTP 401)" end
-  if code == 404 then return nil, "нет доступа к репозиторию или файла " .. path .. " (HTTP 404)" end
-  if code and code ~= 200 then return nil, "HTTP " .. code end
+  return reader, function() return fail end
+end
+
+local function fetch(path)
+  local rd, err = open(path)
+  if not rd then return nil, err end
+  local buf = {}
+  for chunk in rd do buf[#buf + 1] = chunk end
+  if err() then return nil, err() end
   return table.concat(buf)
 end
 
@@ -125,8 +138,12 @@ local function need(path)
   return data
 end
 
-local code = need(prog.main)
-if not code then return end
+-- проверить доступ до того, как что-то удалять: открыть главный файл
+local mainRd, mainErr = open(prog.main)
+if not mainRd then
+  io.stderr:write("Не скачалось " .. prog.main .. ": " .. tostring(mainErr) .. "\n")
+  return
+end
 
 -- 3. убрать из /home всё, что этой программе не нужно
 do
@@ -177,7 +194,10 @@ end
 -- 5. запуск из памяти
 os.setenv("OCP_DIR", "/home/")
 os.setenv("OCP_AUTO", "wget -fq " .. LOADER_URL .. " /tmp/i && /tmp/i " .. name .. " " .. token)
-local fn, err = load(code, "=" .. name, "t", _ENV)
-code = nil
+-- код программы идёт из интернета прямо в компилятор кусками:
+-- целиком в памяти он не лежит ни строкой, ни списком
+local fn, err = load(mainRd, "=" .. name, "t", _ENV)
+mainRd = nil
+if not fn and mainErr() then err = "обрыв загрузки: " .. mainErr() end
 if not fn then io.stderr:write("Ошибка в " .. prog.main .. ": " .. tostring(err) .. "\n") return end
 return fn(table.unpack(rest))

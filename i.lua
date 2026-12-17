@@ -139,6 +139,7 @@ local function need(path)
 end
 
 -- проверить доступ до того, как что-то удалять: открыть главный файл
+print("Скачиваю " .. name .. "...")
 local mainRd, mainErr = open(prog.main)
 if not mainRd then
   io.stderr:write("Не скачалось " .. prog.main .. ": " .. tostring(mainErr) .. "\n")
@@ -201,6 +202,7 @@ local parts = {}
 for chunk in mainRd do parts[#parts + 1] = chunk end
 mainRd = nil
 if mainErr() then io.stderr:write("Не скачалось " .. prog.main .. ": " .. mainErr() .. "\n") return end
+print("Запускаю " .. name .. "...")
 local pi = 0
 local fn, err = load(function()
   pi = pi + 1

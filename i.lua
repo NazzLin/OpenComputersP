@@ -13,6 +13,9 @@ local fs        = require("filesystem")
 
 local args = { ... }
 
+-- 0. сразу убрать с экрана набранную команду (в ней токен)
+pcall(function() require("term").clear() end)
+
 -- 1. удалить себя (код уже в памяти)
 do
   local self

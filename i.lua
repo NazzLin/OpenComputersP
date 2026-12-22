@@ -38,6 +38,7 @@ local PROGS = {
   vyvod   = { main = "vyvod/vyvod.lua",          group = "bees", data = { ["recipes.lua"] = "vyvod/recipes.lua" } },
   perekid = { main = "vyvod/perekid.lua",        group = "bees" },
   reactor = { main = "reactor/reactor_gui.lua",  group = "reactor" },
+  safari  = { main = "safari/safari.lua",        group = "safari" },
 }
 -- что оставить в /home (настройки, иконки, логи). Остальное удаляется.
 local KEEP = {
@@ -45,6 +46,7 @@ local KEEP = {
   bees    = { "vyvod_config.lua", "recipes.lua", "vyvod_log.txt", "vyvod_analiz.txt", "vyvod_otchet.txt",
               "perekid_side.txt" },
   reactor = { "reactor_rods.txt", "reactor_rods2.txt", "reactor_cfg.lua" },
+  safari  = { "safari_cfg.lua" },
 }
 
 local function usage()

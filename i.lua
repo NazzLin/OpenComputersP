@@ -39,6 +39,7 @@ local PROGS = {
   perekid = { main = "vyvod/perekid.lua",        group = "bees" },
   reactor = { main = "reactor/reactor_gui.lua",  group = "reactor" },
   safari  = { main = "safari/safari.lua",        group = "safari" },
+  stroitel = { main = "stroitel/stroitel.lua",   group = "stroitel" },
 }
 -- что оставить в /home (настройки, иконки, логи). Остальное удаляется.
 local KEEP = {
@@ -47,6 +48,7 @@ local KEEP = {
               "perekid_side.txt" },
   reactor = { "reactor_rods.txt", "reactor_rods2.txt", "reactor_cfg.lua" },
   safari  = { "safari_cfg.lua" },
+  stroitel = { "plans" },
 }
 
 local function usage()

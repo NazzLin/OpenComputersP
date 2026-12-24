@@ -48,7 +48,7 @@ local KEEP = {
               "perekid_side.txt" },
   reactor = { "reactor_rods.txt", "reactor_rods2.txt", "reactor_cfg.lua" },
   safari  = { "safari_cfg.lua" },
-  stroitel = { "plans" },
+  stroitel = { "plans", "names.txt" },
 }
 
 local function usage()
@@ -179,6 +179,41 @@ for file, path in pairs(prog.data or {}) do
   if not data then return end
   local f = io.open("/home/" .. file, "w")
   if f then f:write(data) f:close() end
+end
+
+-- словарь названий для строителя: пишем на диск по кускам, в память он целиком не лезет
+if name == "stroitel" then
+  local NAMES_VER = "stroitel-names 1"   -- первая строка файла; поднять, когда словарь меняется
+  local cur
+  local fv = io.open("/home/names.txt", "r")
+  if fv then cur = fv:read("*l") fv:close() end
+  if cur ~= NAMES_VER then
+    print("Скачиваю названия блоков...")
+    fs.remove("/home/names.txt")
+    local rd, err = open("stroitel/names.txt")
+    local bad = not rd and tostring(err) or nil
+    if rd then
+      local f, e = io.open("/home/names.tmp", "w")
+      if not f then bad = tostring(e) end
+      while f and not bad do
+        local chunk = rd()
+        if not chunk then bad = err() break end
+        local okW, eW = f:write(chunk)
+        if not okW then bad = tostring(eW) end
+      end
+      if f then
+        local okC, eC = f:close()
+        if okC == false or okC == nil and eC then bad = bad or tostring(eC) end
+      end
+    end
+    if bad then
+      fs.remove("/home/names.tmp")
+      print("Названия не скачались (" .. bad .. "). Программа будет работать без них.")
+      os.sleep(3)
+    else
+      fs.rename("/home/names.tmp", "/home/names.txt")
+    end
+  end
 end
 
 -- иконки мониторинга: поставить, если их нет или они старой версии

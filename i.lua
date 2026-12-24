@@ -43,7 +43,7 @@ local PROGS = {
 }
 -- что оставить в /home (настройки, иконки, логи). Остальное удаляется.
 local KEEP = {
-  monitor = { "cfg.lua", "mon_settings.lua", "mon_addr.lua", "layout.lua", "icons", "monitor_crash.log" },
+  monitor = { "cfg.lua", "mon_settings.lua", "mon_addr.lua", "layout.lua", "names.txt", "monitor_crash.log" },
   bees    = { "vyvod_config.lua", "recipes.lua", "vyvod_log.txt", "vyvod_analiz.txt", "vyvod_otchet.txt",
               "perekid_side.txt" },
   reactor = { "reactor_rods.txt", "reactor_rods2.txt", "reactor_cfg.lua" },
@@ -181,14 +181,14 @@ for file, path in pairs(prog.data or {}) do
   if f then f:write(data) f:close() end
 end
 
--- словарь названий для строителя: пишем на диск по кускам, в память он целиком не лезет
-if name == "stroitel" then
+-- словарь названий для строителя и мониторинга (поиск предметов в очках): пишем на диск по кускам, в память он целиком не лезет
+if name == "stroitel" or name == "monitor" then
   local NAMES_VER = "stroitel-names 1"   -- первая строка файла; поднять, когда словарь меняется
   local cur
   local fv = io.open("/home/names.txt", "r")
   if fv then cur = fv:read("*l") fv:close() end
   if cur ~= NAMES_VER then
-    print("Скачиваю названия блоков...")
+    print("Скачиваю названия предметов...")
     fs.remove("/home/names.txt")
     local rd, err = open("stroitel/names.txt")
     local bad = not rd and tostring(err) or nil
@@ -213,24 +213,6 @@ if name == "stroitel" then
     else
       fs.rename("/home/names.tmp", "/home/names.txt")
     end
-  end
-end
-
--- иконки мониторинга: поставить, если их нет или они старой версии
-if name == "monitor" then
-  local ICONS_VER = "3"   -- поднять, когда иконки меняются
-  local cur = ""
-  local fv = io.open("/home/icons/ver", "r")
-  if fv then cur = fv:read("*a") or "" fv:close() end
-  if cur ~= ICONS_VER then
-    print("Ставлю иконки...")
-    local ic = need("monitor/icons.lua")
-    if not ic then return end
-    local fn, e = load(ic, "=icons")
-    ic = nil
-    if not fn then io.stderr:write("icons: " .. tostring(e) .. "\n") return end
-    local okI, eI = pcall(fn)
-    if not okI then io.stderr:write("icons: " .. tostring(eI) .. "\n") end
   end
 end
 

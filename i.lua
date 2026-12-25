@@ -183,7 +183,7 @@ end
 
 -- словарь названий для строителя и мониторинга (поиск предметов в очках): пишем на диск по кускам, в память он целиком не лезет
 if name == "stroitel" or name == "monitor" then
-  local NAMES_VER = "stroitel-names 2"   -- первая строка файла; поднять, когда словарь меняется
+  local NAMES_VER = "stroitel-names 3"   -- первая строка файла; поднять, когда словарь меняется
   local cur
   local fv = io.open("/home/names.txt", "r")
   if fv then cur = fv:read("*l") fv:close() end

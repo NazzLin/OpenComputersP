@@ -183,7 +183,7 @@ end
 
 -- словарь названий для строителя и мониторинга (поиск предметов в очках): пишем на диск по кускам, в память он целиком не лезет
 if name == "stroitel" or name == "monitor" then
-  local NAMES_VER = "stroitel-names 3"   -- первая строка файла; поднять, когда словарь меняется
+  local NAMES_VER = "stroitel-names 4"   -- первая строка файла; поднять, когда словарь меняется
   local cur
   local fv = io.open("/home/names.txt", "r")
   if fv then cur = fv:read("*l") fv:close() end
@@ -218,6 +218,7 @@ end
 
 -- 5. запуск из памяти
 os.setenv("OCP_DIR", "/home/")
+os.setenv("OCP_UPD", "1")      -- программа может вернуть "update": тогда скачать всё заново и запустить
 os.setenv("OCP_AUTO", "wget -fq " .. LOADER_URL .. " /tmp/i && /tmp/i " .. name .. " " .. token)
 -- код программы: сначала скачать кусками (тут можно ждать сеть),
 -- потом отдать компилятору по куску, выбрасывая каждый сразу.
@@ -236,4 +237,33 @@ local fn, err = load(function()
 end, "=" .. name, "t", _ENV)
 parts = nil
 if not fn then io.stderr:write("Ошибка в " .. prog.main .. ": " .. tostring(err) .. "\n") return end
-return fn(table.unpack(rest))
+while true do
+  local res = table.pack(fn(table.unpack(rest)))
+  if res[1] ~= "update" then return table.unpack(res, 1, res.n) end
+  print("Обновляю...")
+  for _ = 1, 5 do os.sleep(0.05) end
+  -- свежий загрузчик (публичный, без токена); не скачался — снова запустить то, что уже в памяти
+  local src
+  local ok, h = pcall(inet.request, LOADER_URL)
+  if ok and h then
+    local buf, till = {}, computer.uptime() + 30
+    while computer.uptime() < till do
+      local c, e = h.finishConnect()
+      if c or c == nil then ok = c break end
+      os.sleep(0.05)
+    end
+    while ok and computer.uptime() < till do
+      local chunk, e = h.read(math.huge)
+      if chunk == nil then if not e then src = table.concat(buf) end break end
+      if #chunk > 0 then buf[#buf + 1] = chunk else os.sleep(0.05) end
+    end
+    pcall(h.close)
+  end
+  local new = src and #src > 0 and load(src, "=i", "t", _ENV)
+  if new then
+    fn, src = nil, nil
+    return new(name, token, table.unpack(rest))
+  end
+  print("Загрузчик не скачался, запускаю прежнюю версию")
+  os.sleep(2)
+end

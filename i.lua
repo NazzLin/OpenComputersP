@@ -52,7 +52,7 @@ local KEEP = {
   reactor = { "reactor_rods.txt", "reactor_rods2.txt", "reactor_cfg.lua" },
   safari  = { "safari_cfg.lua" },
   stroitel = { "plans", "names.txt" },
-  skupka  = { "skupka" },
+  skupka  = { "skupka", "names.txt" },
 }
 
 local function usage()
@@ -205,8 +205,8 @@ for file, path in pairs(prog.data or {}) do
   if f then f:write(data) f:close() end
 end
 
--- словарь названий для строителя и мониторинга (поиск предметов в очках): пишем на диск по кускам, в память он целиком не лезет
-if name == "stroitel" or name == "monitor" then
+-- словарь названий для строителя, скупки (валюта) и мониторинга (поиск предметов в очках): пишем на диск по кускам, в память он целиком не лезет
+if name == "stroitel" or name == "monitor" or name == "skupka" then
   local NAMES_VER = "stroitel-names 4"   -- первая строка файла; поднять, когда словарь меняется
   local cur
   local fv = io.open("/home/names.txt", "r")

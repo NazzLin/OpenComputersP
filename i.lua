@@ -40,6 +40,7 @@ local PROGS = {
   reactor = { main = "reactor/reactor_gui.lua",  group = "reactor" },
   safari  = { main = "safari/safari.lua",        group = "safari" },
   stroitel = { main = "stroitel/stroitel.lua",   group = "stroitel" },
+  skupka  = { main = "skupka/skupka.lua",        group = "skupka" },
 }
 -- что оставить в /home (настройки, иконки, логи). Остальное удаляется.
 local KEEP = {
@@ -49,6 +50,7 @@ local KEEP = {
   reactor = { "reactor_rods.txt", "reactor_rods2.txt", "reactor_cfg.lua" },
   safari  = { "safari_cfg.lua" },
   stroitel = { "plans", "names.txt" },
+  skupka  = { "skupka" },
 }
 
 local function usage()

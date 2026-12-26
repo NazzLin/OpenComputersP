@@ -1,5 +1,7 @@
 -- i.lua — загрузчик программ из приватного репозитория GitHub.
---   /tmp/i <программа> <токен> [аргументы программы]
+--   /tmp/i <программа> [аргументы программы]
+-- Токен загрузчик спросит сам, на экране вместо него звёздочки.
+-- Можно и по-старому: /tmp/i <программа> <токен> [аргументы] (так работает автозапуск).
 -- Программа скачивается прямо в память и на диск не пишется.
 -- Перед запуском из /home удаляется всё, что этой программе не нужно.
 -- Сам загрузчик удаляет себя сразу после запуска.
@@ -54,18 +56,38 @@ local KEEP = {
 }
 
 local function usage()
-  print("Запуск:  /tmp/i <программа> <токен> [аргументы]")
+  print("Запуск:  /tmp/i <программа> [аргументы]")
   local n = {}
   for k in pairs(PROGS) do n[#n + 1] = k end
   table.sort(n)
   print("Программы: " .. table.concat(n, ", "))
 end
 
-local name, token = args[1], args[2]
+local name = args[1]
 local prog = name and PROGS[name]
-if not prog or not token or token == "" then usage() return end
+if not prog then usage() return end
+
+-- второй аргумент — токен, только если он на него похож; иначе это аргумент программы
+local function isToken(s)
+  return s and (s:match("^github_pat_[%w_]+$") or s:match("^gh%a_%w+$") or #s == 40 and s:match("^%x+$")) and true or false
+end
+local token, restFrom = nil, 2
+if isToken(args[2]) then token, restFrom = args[2], 3 end
 local rest = {}
-for i = 3, #args do rest[#rest + 1] = args[i] end
+for i = restFrom, #args do rest[#rest + 1] = args[i] end
+
+if not token then
+  local term = require("term")
+  print("Вставь токен (средняя кнопка мыши или Insert) и нажми Enter.")
+  io.write("Токен: ")
+  local s = term.read({}, true, nil, "*")
+  token = type(s) == "string" and s:gsub("%s+", "") or ""
+  if token == "" then print("Токен не введён.") return end
+  if not isToken(token) then
+    io.stderr:write("Это не похоже на токен GitHub (начинается с github_pat_ или ghp_).\n")
+    return
+  end
+end
 
 if not component.isAvailable("internet") then
   io.stderr:write("Нет интернет-карты\n")

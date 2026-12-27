@@ -37,6 +37,7 @@ end
 -- name: какой файл главный, group: какие программы живут на одном ПК (общие настройки)
 local PROGS = {
   monitor = { main = "monitor/monitor.lua",      group = "monitor" },
+  schema  = { main = "monitor/schema.lua",       group = "schema" },
   vyvod   = { main = "vyvod/vyvod.lua",          group = "bees", data = { ["recipes.lua"] = "vyvod/recipes.lua" } },
   perekid = { main = "vyvod/perekid.lua",        group = "bees" },
   reactor = { main = "reactor/reactor_gui.lua",  group = "reactor" },
@@ -47,6 +48,7 @@ local PROGS = {
 -- что оставить в /home (настройки, иконки, логи). Остальное удаляется.
 local KEEP = {
   monitor = { "cfg.lua", "mon_settings.lua", "mon_addr.lua", "layout.lua", "names.txt", "monitor_crash.log" },
+  schema  = { "schema_link.txt" },
   bees    = { "vyvod_config.lua", "recipes.lua", "vyvod_log.txt", "vyvod_analiz.txt", "vyvod_otchet.txt",
               "perekid_side.txt" },
   reactor = { "reactor_rods.txt", "reactor_rods2.txt", "reactor_cfg.lua" },

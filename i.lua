@@ -42,6 +42,7 @@ local PROGS = {
   perekid = { main = "vyvod/perekid.lua",        group = "bees" },
   reactor = { main = "reactor/reactor_gui.lua",  group = "reactor" },
   safari  = { main = "safari/safari.lua",        group = "safari" },
+  lovec   = { main = "lovec/lovec.lua",          group = "lovec" },
   stroitel = { main = "stroitel/stroitel.lua",   group = "stroitel" },
   skupka  = { main = "skupka/skupka.lua",        group = "skupka", data = { ["skupka_icons.dat"] = "skupka/skupka_icons.dat" } },
 }
@@ -53,6 +54,7 @@ local KEEP = {
               "perekid_side.txt" },
   reactor = { "reactor_rods.txt", "reactor_rods2.txt", "reactor_cfg.lua" },
   safari  = { "safari_cfg.lua" },
+  lovec   = { "lovec_cfg.lua" },
   stroitel = { "plans", "names.txt" },
   skupka  = { "skupka", "names.txt" },
 }

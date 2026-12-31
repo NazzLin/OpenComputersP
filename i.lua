@@ -36,7 +36,8 @@ end
 
 -- name: какой файл главный, group: какие программы живут на одном ПК (общие настройки)
 local PROGS = {
-  monitor = { main = "monitor/monitor.lua",      group = "monitor" },
+  monitor = { main = "monitor/monitor.lua",      group = "monitor", data = { ["helper.lua"] = "monitor/helper.lua" } },
+  helper  = { main = "monitor/flash.lua",        noClean = true },      -- прошивка помощников, чужие файлы не трогает
   schema  = { main = "monitor/schema.lua",       group = "schema" },
   vyvod   = { main = "vyvod/vyvod.lua",          group = "bees", data = { ["recipes.lua"] = "vyvod/recipes.lua" } },
   perekid = { main = "vyvod/perekid.lua",        group = "bees" },
@@ -182,7 +183,7 @@ if not mainRd then
 end
 
 -- 3. убрать из /home всё, что этой программе не нужно
-do
+if not prog.noClean then
   local keep = { [".shrc"] = true }
   for _, n in ipairs(KEEP[prog.group] or {}) do keep[n] = true end
   local gone = {}

@@ -47,6 +47,7 @@ local PROGS = {
   stroitel = { main = "stroitel/stroitel.lua",   group = "stroitel" },
   skupka  = { main = "skupka/skupka.lua",        group = "skupka", data = { ["skupka_icons.dat"] = "skupka/skupka_icons.dat" } },
   su57    = { main = "su57/su57.lua",            save = "su57.lua" },   -- только скачать в /home, остальное не трогать
+  an225   = { main = "an225/an225.lua",          save = "an225.lua" },
 }
 -- что оставить в /home (настройки, иконки, логи). Остальное удаляется.
 local KEEP = {

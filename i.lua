@@ -46,6 +46,7 @@ local PROGS = {
   lovec   = { main = "lovec/lovec.lua",          group = "lovec" },
   stroitel = { main = "stroitel/stroitel.lua",   group = "stroitel" },
   skupka  = { main = "skupka/skupka.lua",        group = "skupka", data = { ["skupka_icons.dat"] = "skupka/skupka_icons.dat" } },
+  su57    = { main = "su57/su57.lua",            save = "su57.lua" },   -- только скачать в /home, остальное не трогать
 }
 -- что оставить в /home (настройки, иконки, логи). Остальное удаляется.
 local KEEP = {
@@ -179,6 +180,35 @@ print("Скачиваю " .. name .. "...")
 local mainRd, mainErr = open(prog.main)
 if not mainRd then
   io.stderr:write("Не скачалось " .. prog.main .. ": " .. tostring(mainErr) .. "\n")
+  return
+end
+
+-- программа читает данные из своего файла, поэтому её надо сохранить на диск, а не запускать из памяти
+if prog.save then
+  local file = "/home/" .. prog.save
+  local tmp = file .. ".tmp"
+  fs.makeDirectory("/home")
+  local f, bad = io.open(tmp, "w")
+  if f then
+    while true do
+      local chunk = mainRd()
+      if not chunk then bad = mainErr() break end
+      local ok, e = f:write(chunk)
+      if not ok then bad = "не хватает места на диске: " .. tostring(e) break end
+    end
+    local ok, e = f:close()
+    if not ok and e then bad = bad or tostring(e) end
+  end
+  if bad then
+    fs.remove(tmp)
+    io.stderr:write("Не сохранилось: " .. tostring(bad) .. "\n")
+    return
+  end
+  fs.remove(file)
+  fs.rename(tmp, file)
+  print("Готово: " .. file)
+  print("На компьютере с принтером:  /home/" .. name .. " print")
+  print("На роботе:                  /home/" .. name .. " build")
   return
 end
 

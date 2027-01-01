@@ -140,7 +140,8 @@ local function open(path)
     return nil, "HTTP " .. code
   end
   -- читатель по кускам: весь файл целиком в памяти не держим
-  local done, fail = false, nil
+  -- обрыв — это когда данных нет целую минуту; сама загрузка может идти сколько угодно
+  local done, fail, last = false, nil, computer.uptime()
   local function reader()
     if done then return nil end
     while true do
@@ -150,8 +151,8 @@ local function open(path)
         if e then fail = tostring(e) end
         return nil
       end
-      if #chunk > 0 then return chunk end
-      if computer.uptime() > deadline + 120 then done = true fail = "обрыв загрузки" h.close() return nil end
+      if #chunk > 0 then last = computer.uptime() return chunk end
+      if computer.uptime() > last + 60 then done = true fail = "обрыв загрузки" h.close() return nil end
       os.sleep(0.05)
     end
   end
@@ -189,16 +190,29 @@ if prog.save then
   local file = "/home/" .. prog.save
   local tmp = file .. ".tmp"
   fs.makeDirectory("/home")
-  local f, bad = io.open(tmp, "w")
-  if f then
-    while true do
+  local bad
+  for try = 1, 3 do                        -- оборвалось — качаем заново, до трёх раз
+    local f, got, shown, full = nil, 0, 0, false
+    f, bad = io.open(tmp, "w")
+    full = not f
+    while f do
       local chunk = mainRd()
       if not chunk then bad = mainErr() break end
       local ok, e = f:write(chunk)
-      if not ok then bad = "не хватает места на диске: " .. tostring(e) break end
+      if not ok then bad = "не хватает места на диске: " .. tostring(e) full = true break end
+      got = got + #chunk
+      if got >= shown + 100 * 1024 then shown = got print("  " .. math.floor(got / 1024) .. " КБ") end
     end
-    local ok, e = f:close()
-    if not ok and e then bad = bad or tostring(e) end
+    if f then
+      local ok, e = f:close()
+      if not ok and e then bad = bad or tostring(e) full = true end
+    end
+    if not bad or full or try == 3 then break end
+    print("Оборвалось на " .. math.floor(got / 1024) .. " КБ, пробую ещё раз...")
+    os.sleep(3)
+    local rd, err = open(prog.main)
+    if rd then mainRd, mainErr = rd, err
+    else mainRd, mainErr = function() end, function() return err end end
   end
   if bad then
     fs.remove(tmp)

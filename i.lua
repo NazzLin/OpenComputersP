@@ -48,6 +48,8 @@ local PROGS = {
   skupka  = { main = "skupka/skupka.lua",        group = "skupka", data = { ["skupka_icons.dat"] = "skupka/skupka_icons.dat" } },
   su57    = { main = "su57/su57.lua",            save = "su57.lua" },   -- только скачать в /home, остальное не трогать
   an225   = { main = "an225/an225.lua",          save = "an225.lua" },
+  an225t  = { main = "an225t/an225t.lua",        save = "an225t.lua" },
+  buran   = { main = "buran/buran.lua",          save = "buran.lua" },
 }
 -- что оставить в /home (настройки, иконки, логи). Остальное удаляется.
 local KEEP = {
